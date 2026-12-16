@@ -120,10 +120,26 @@ export function applyMarketingName(report, name) {
   return report;
 }
 
+const PACIFIC_FORMAT = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles",
+  year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+});
+
+/**
+ * Date and time in US Pacific time (daylight saving included): { date: "2026-12-15", time: "17:02:20" }.
+ * Reports are dated in this zone because UTC is already on the next day during the American evening,
+ * so the website would show a date in the future.
+ */
+export function pacificDateTime(ms) {
+  const p = Object.fromEntries(PACIFIC_FORMAT.formatToParts(new Date(ms)).map(({ type, value }) => [type, value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}:${p.second}` };
+}
+
 /** What gets published from a report: the entry pasted into BitPerfectAudioDetector-Web/public/data/reports.json. */
 export function publishedEntry(report) {
   return {
-    date: new Date(report.receivedAt).toISOString().slice(0, 10),
+    date: pacificDateTime(report.receivedAt).date,
     manufacturer: report.device.manufacturer,
     model: report.device.model,
     android: report.device.android,
@@ -164,9 +180,10 @@ export function publishedEntryText(report) {
  */
 export function attachmentText(report) {
   const { summary, technical, ...data } = report;
+  const received = pacificDateTime(report.receivedAt);
   return [
     `Reporte de Bit-Perfect Audio Detector ${report.id}`,
-    `Recibido: ${new Date(report.receivedAt).toISOString()}`,
+    `Recibido: ${received.date} ${received.time} (hora del Pacífico) · ${new Date(report.receivedAt).toISOString()} (UTC)`,
     "",
     "=== Para publicar: pégalo dentro del array de BitPerfectAudioDetector-Web/public/data/reports.json ===",
     publishedEntryText(report),

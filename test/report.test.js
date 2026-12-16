@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizeReport, publishedEntry, publishedEntryText, ReportError } from "../src/report.js";
+import { attachmentText, normalizeReport, pacificDateTime, publishedEntry, publishedEntryText, ReportError } from "../src/report.js";
 
 const base = {
   schema: 1,
@@ -120,4 +120,19 @@ test("single-line fields lose line breaks; summary and technical details keep th
   assert.equal(r.dac.name, "FiiO KA1");
   assert.equal(r.summary, "line 1\nline 2");
   assert.equal(r.technical, "a\nb");
+});
+
+test("dates the report in Pacific time, not UTC", () => {
+  // 17:02 on the 15th in Los Angeles, already the 16th in UTC.
+  const r = normalizeReport(base, Date.parse("2026-12-16T01:02:20.409Z"));
+  assert.equal(publishedEntry(r).date, "2026-12-15");
+  assert.match(attachmentText(r),
+    /^Recibido: 2026-12-15 17:02:20 \(hora del Pacífico\) · 2026-12-16T01:02:20\.409Z \(UTC\)$/m);
+});
+
+test("Pacific time follows daylight saving and starts the day at 00", () => {
+  // Winter is UTC-8, summer UTC-7.
+  assert.deepEqual(pacificDateTime(Date.parse("2026-12-16T07:59:59Z")), { date: "2026-12-15", time: "23:59:59" });
+  assert.deepEqual(pacificDateTime(Date.parse("2026-12-16T08:00:00Z")), { date: "2026-12-16", time: "00:00:00" });
+  assert.deepEqual(pacificDateTime(Date.parse("2026-07-16T07:00:00Z")), { date: "2026-07-16", time: "00:00:00" });
 });
