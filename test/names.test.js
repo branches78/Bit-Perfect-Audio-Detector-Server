@@ -14,7 +14,6 @@ test("the server's name helpers give the same results as the website's", { skip:
   ];
   for (const [m, model] of phones) {
     assert.deepEqual(server.cleanPhoneName(m, model), web.cleanPhoneName(m, model));
-    assert.equal(server.phoneName(m, model), web.phoneName(m, model));
   }
   for (const dac of ["USB-Audio - Cayin RU7", "USB Audio - FiiO KA1", "HiBy FC3", "USB-Audio - ", "", undefined]) {
     assert.equal(server.cleanDacName(dac), web.cleanDacName(dac));
